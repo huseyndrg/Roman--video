@@ -1,0 +1,46 @@
+name: Render video
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_url:
+        description: "Videoda istifadə olunacaq şəkil linki"
+        required: true
+        default: "https://huseyndrg.github.io/Roman/assets/cover.jpg"
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Download image from website
+        run: |
+          mkdir -p public
+          curl -fL "${{ inputs.image_url }}" -o public/bg.jpg
+
+      - name: Render video
+        run: npx remotion render Roman out/roman.mp4
+
+      - name: Upload as Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: roman-video
+          path: out/roman.mp4
+
+      - name: Publish to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: video-${{ github.run_number }}
+          name: Video ${{ github.run_number }}
+          files: out/roman.mp4
